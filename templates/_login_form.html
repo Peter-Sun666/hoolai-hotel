@@ -1,0 +1,12 @@
+<form id="login-form" method="post">
+  {{ form.hidden_tag() }}
+  {% if show_login %}
+  <input type="hidden" name="action" value="login">
+  {% if chosen %}<input type="hidden" name="room" value="{{ chosen.id }}">{% endif %}
+  {% endif %}
+  <p class="field">{{ form.email.label }} {{ form.email(autocomplete='username') }}</p>
+  {% for error in form.email.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  <p class="field">{{ form.password.label }} {{ form.password(autocomplete='current-password') }}</p>
+  {% for error in form.password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  <button type="submit">Log in</button>
+</form>

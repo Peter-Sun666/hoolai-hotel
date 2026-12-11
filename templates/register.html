@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Register · Helai Hotel{% endblock %}
+{% block content %}
+<section class="panel account">
+  <h1>Create an account</h1>
+  <form id="register-form" method="post">
+    {{ form.hidden_tag() }}
+    <p class="field">{{ form.name.label }} {{ form.name(autocomplete='name') }}</p>
+    {% for error in form.name.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <p class="field">{{ form.email.label }} {{ form.email(autocomplete='email') }}</p>
+    {% for error in form.email.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <p class="field">{{ form.password.label }} {{ form.password(autocomplete='new-password') }}</p>
+    <p class="hint">Use at least 8 characters.</p>
+    {% for error in form.password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <p class="field">{{ form.confirm.label }} {{ form.confirm(autocomplete='new-password') }}</p>
+    <p id="password-feedback" class="error" role="status"></p>
+    {% for error in form.confirm.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <button type="submit">Register</button>
+  </form>
+  <p class="hint">If you did not receive a confirmation after submitting, try logging in before registering again.</p>
+  {% if from_book %}
+  <p>Already have an account? <a href="{{ url_for('login', next='book') }}">Log in</a></p>
+  {% else %}
+  <p>Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='register.js') }}"></script>{% endblock %}

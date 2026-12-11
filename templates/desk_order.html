@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Order #{{ order.id }} · Front Desk{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('front_desk_panel') }}">Back to Front Desk</a></p>
+<h1>Order #{{ order.id }}</h1>
+<section class="panel">
+  <h2>{{ guest }} · Room {{ order.room.number }}</h2>
+  <p>{{ room_type.name }} · {{ order.guests }} guest(s) · {{ 'Walk-in booking' if order.guest_name else 'Online booking' }}</p>
+  <p>Booked dates: {{ order.check_in }} to {{ order.check_out }}{% if order.hold_check_out %} · Extension not yet paid{% endif %}</p>
+  <p>Payment: {{ order.status|capitalize }}{% if order.due %} · ¥{{ order.due }} due{% endif %} · Total ¥{{ order.total or 0 }}</p>
+  {% if order.checked_in_at %}<p>Checked in: {{ order.checked_in_at.strftime('%Y-%m-%d %H:%M') }} · Deposit recorded: ¥{{ order.deposit }}</p>{% endif %}
+  {% if order.checked_out_at %}<p>Checked out: {{ order.checked_out_at.strftime('%Y-%m-%d %H:%M') }}</p>{% endif %}
+</section>
+
+{% if can_check_in %}
+<section class="panel">
+  <h2>Check in</h2>
+  <p class="hint">Compare the guest’s ID in person. Do not enter an ID number into this system.</p>
+  <form method="post" action="{{ url_for('desk_check_in', order_id=order.id) }}">
+    {{ check_form.csrf_token(id='check-in-csrf') }}
+    <p>{{ check_form.verified }} {{ check_form.verified.label }}</p>
+    <p class="field">{{ check_form.deposit.label }} {{ check_form.deposit }}</p>
+    <button type="submit">Check in</button>
+  </form>
+</section>
+{% endif %}
+
+{% if order.checked_in_at and not order.checked_out_at %}
+<section class="panel">
+  <h2>Check out</h2>
+  <p class="hint">Unused nights are released. This demo does not issue refunds or return payments.</p>
+  <form method="post" action="{{ url_for('desk_check_out', order_id=order.id) }}"
+        onsubmit="return confirm('Check this guest out and release any unused nights?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary-button">Check out</button>
+  </form>
+</section>
+{% endif %}
+
+{% if can_cancel %}
+<section class="panel">
+  <h2>Cancel booking</h2>
+  <p class="hint">The nights go back on sale. This demo issues no refunds, even for paid bookings.</p>
+  <form method="post" action="{{ url_for('desk_cancel', order_id=order.id) }}"
+        onsubmit="return confirm('Cancel this booking and release its nights?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary-button">Cancel booking</button>
+  </form>
+</section>
+{% endif %}
+
+{% if move_form.room_id.choices %}
+<section class="panel">
+  <h2>Change rooms</h2>
+  <p class="hint">Choose a room of the same type that is free for all remaining nights. The price stays the same.</p>
+  <form method="post" action="{{ url_for('desk_move', order_id=order.id) }}">
+    {{ move_form.hidden_tag() }}
+    <p class="field">{{ move_form.room_id.label }} {{ move_form.room_id }}</p>
+    <p class="field">{{ move_form.reason.label }} {{ move_form.reason }}</p>
+    <button type="submit">Change room</button>
+  </form>
+</section>
+{% elif order.status == 'paid' and not order.due and not order.checked_out_at and order.check_out > today %}
+<p class="hint">No other room of the same type is free for every remaining night.</p>
+{% endif %}
+
+{% if moves %}
+<section class="panel">
+  <h2>Room change history</h2>
+  <ul>{% for move in moves %}<li>{{ move.moved_at.strftime('%Y-%m-%d %H:%M') }} · {{ move.from_room }} → {{ move.to_room }} · {{ move.reason }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

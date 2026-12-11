@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Flask instance data and local configuration
+/instance/
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite3-*

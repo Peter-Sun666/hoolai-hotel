@@ -1,0 +1,10 @@
+{% macro nav(active) %}
+<nav class="admin-nav" aria-label="Administration">
+  <a href="{{ url_for('admin_dashboard') }}"{% if active == 'dashboard' %} class="current"{% endif %}>Overview</a>
+  <a href="{{ url_for('admin_staff') }}"{% if active == 'staff' %} class="current"{% endif %}>Staff</a>
+  <a href="{{ url_for('admin_rooms') }}"{% if active == 'rooms' %} class="current"{% endif %}>Rooms</a>
+  <a href="{{ url_for('admin_rates') }}"{% if active == 'rates' %} class="current"{% endif %}>Prices</a>
+  <a href="{{ url_for('admin_orders') }}"{% if active == 'orders' %} class="current"{% endif %}>All orders</a>
+  <a href="{{ url_for('admin_audit') }}"{% if active == 'audit' %} class="current"{% endif %}>Activity</a>
+</nav>
+{% endmacro %}

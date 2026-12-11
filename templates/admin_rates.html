@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_admin_nav.html" import nav %}
+{% block title %}Prices · Administration{% endblock %}
+{% block content %}
+<h1>Room prices</h1>
+{{ nav('rates') }}
+<p class="hint">One price per night for each room type. A change applies to new bookings only; orders already made keep the total they agreed to.</p>
+
+<section class="panel account">
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {% for field in [form.standard, form.deluxe, form.family] %}
+    <div class="field">
+      {{ field.label }}
+      {{ field }}
+      {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit">Save prices</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Current prices</h2>
+  <div class="desk-scroll">
+    <table class="desk-table">
+      <thead><tr><th scope="col">Room type</th><th scope="col">Price per night</th></tr></thead>
+      <tbody>
+      {% for key, room in room_types.items() %}
+      <tr><td>{{ room.name }}</td><td>¥{{ current[key] }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Recently agreed prices</h2>
+  <p class="hint">These totals stay as they are even if you change the price today.</p>
+  {% for order in booked %}
+  <p><a href="{{ url_for('admin_order', order_id=order.id) }}">#{{ order.id }}</a> ·
+     {{ order.room.number }} · {{ order.check_in }} → {{ order.check_out }} ·
+     agreed ¥{{ order.total }}</p>
+  {% else %}<p>No paid bookings yet.</p>{% endfor %}
+</section>
+{% endblock %}

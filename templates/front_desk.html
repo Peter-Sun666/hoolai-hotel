@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Front Desk · Helai Hotel{% endblock %}
+{% block content %}
+<h1>Front Desk</h1>
+<p class="hint">Hotel date: <strong id="desk-date">{{ today }}</strong></p>
+<p><a class="button" href="{{ url_for('desk_walk_in') }}">New walk-in booking</a></p>
+
+<section class="panel">
+  <h2>Find a reservation</h2>
+  <form method="get" action="{{ url_for('front_desk_panel') }}" class="desk-controls">
+    <div class="field">
+      <label for="desk-search">Order number, room number or guest name</label>
+      <input name="q" id="desk-search" type="search" value="{{ query }}" maxlength="80">
+    </div>
+    <button type="submit">Search</button>
+    {% if query %}<a href="{{ url_for('front_desk_panel') }}">Clear search</a>{% endif %}
+  </form>
+</section>
+
+{% for title, orders, empty in [
+  ('Search results', results, 'No matching reservations.'),
+  ('Today’s arrivals', arrivals, 'No remaining arrivals today.'),
+  ('In-house guests', in_house, 'No guest is currently checked in.'),
+  ('Departures due', departures, 'No checked-in guest is due to leave.'),
+  ('Checked out today', checked_out_today, 'No guest has checked out today.')
+] %}
+{% if title != 'Search results' or query %}
+<section class="panel">
+  <h2>{{ title }}</h2>
+  {% if orders %}
+  <div class="desk-scroll">
+    <table class="desk-table">
+      <thead><tr><th scope="col">Order</th><th scope="col">Guest</th><th scope="col">Room</th><th scope="col">Stay dates</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for order in orders %}
+      <tr>
+        <td><a href="{{ url_for('desk_order', order_id=order.id) }}">#{{ order.id }}</a></td>
+        <td>{{ order.guest_name or order.user.name }}</td>
+        <td>{{ order.room.number }}</td>
+        <td>{{ order.check_in }} to {{ order.hold_check_out or order.check_out }}</td>
+        <td>
+          {% if order.checked_out_at %}Checked out
+          {% elif order.checked_in_at %}Checked in
+          {% elif order.status == 'paid' and order.due == 0 %}Ready after verification
+          {% elif order.status == 'paid' %}Balance due
+          {% elif order.status == 'pending' %}Awaiting payment
+          {% else %}{{ order.status|capitalize }}{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p>{{ empty }}</p>{% endif %}
+</section>
+{% endif %}
+{% endfor %}
+
+<section class="panel" id="desk-room-board" data-url="{{ url_for('desk_room_status') }}">
+  <h2>Room status today</h2>
+  <p class="desk-counts">
+    {% for value, label in states.items() %}
+      <span>{{ label }}: <strong data-count="{{ value }}">{{ counts[value] }}</strong></span>
+    {% endfor %}
+  </p>
+  <div class="desk-controls">
+    <div class="field" id="desk-filter-group" hidden>
+      <label for="desk-filter">Show rooms</label>
+      <select id="desk-filter">
+        <option value="">All statuses</option>
+        {% for value, label in states.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <button id="refresh-desk-rooms" type="button" hidden>Refresh room status</button>
+    <span id="desk-refresh-message" role="status"></span>
+  </div>
+  <div class="desk-scroll">
+    <table class="desk-table">
+      <thead><tr><th scope="col">Room</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Maintenance</th></tr></thead>
+      <tbody>
+      {% for room in rooms %}
+      <tr data-room="{{ room.id }}" data-status="{{ room.status }}">
+        <td>{{ room.number }}</td>
+        <td>{{ room_types[room.type].name }}</td>
+        <td class="desk-state">{{ room.label }}</td>
+        <td><a href="{{ url_for('desk_room', room_id=room.id) }}">Manage room {{ room.number }}</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='front_desk.js') }}"></script>{% endblock %}

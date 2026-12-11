@@ -36,13 +36,20 @@ start.bat         Windows 一键启动脚本
 
 **Windows：** 双击 `start.bat`，脚本会自动创建虚拟环境、安装依赖，然后打开 http://127.0.0.1:5003/
 
-**手动运行：**
+**Windows（PowerShell）**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+```
+
+**macOS / Linux**
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate        # macOS / Linux 用 source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
 ```
 
 然后在浏览器打开 http://127.0.0.1:5003/

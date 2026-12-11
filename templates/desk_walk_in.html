@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Walk-in Booking · Front Desk{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('front_desk_panel') }}">Back to Front Desk</a></p>
+<h1>Walk-in booking</h1>
+<section class="panel account">
+  <p>Use this form after receiving the guest’s simulated payment at the desk. The system chooses one room for the whole stay. The guest does not need a website account.</p>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {% for field in [form.guest_name, form.room_type, form.check_in, form.check_out, form.guests] %}
+    <div class="field">
+      {{ field.label }}
+      {% if field.type == 'DateField' %}{{ field(min=today.isoformat()) }}{% else %}{{ field }}{% endif %}
+      {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit">Create paid walk-in (demo)</button>
+  </form>
+</section>
+{% endblock %}

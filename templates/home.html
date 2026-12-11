@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Home · Helai Hotel{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="kicker">WELCOME TO HELAI HOTEL</p>
+    <h1>A quieter place to stay.</h1>
+    <p>Find a comfortable room for two or more space for the whole family.</p>
+    <a class="button light-button" href="{{ url_for('book') }}">Explore rooms</a>
+  </div>
+  <img src="{{ url_for('static', filename='images/hotel.jpg') }}" alt="Helai Hotel at dusk">
+</section>
+
+<section>
+  <h2>Our rooms</h2>
+  <div class="cards">
+    {% for room in rooms %}
+    <article class="room-card">
+      <img src="{{ url_for('static', filename='images/' + room.image) }}" alt="{{ room.name }}">
+      <div class="card-body">
+        <h3>{{ room.name }}</h3>
+        <p>{{ room.guests }} · {{ room.bed }}</p>
+        <a href="{{ url_for('room_preview', room_id=room.id) }}">View room</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

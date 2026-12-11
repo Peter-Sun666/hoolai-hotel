@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}My Orders · Helai Hotel{% endblock %}
+{% block content %}
+<h1>My Orders</h1>
+{% if pending_count > 1 %}
+<form class="pay-all panel" method="post" action="{{ url_for('pay_all_reservations') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p><strong>{{ pending_count }} rooms</strong> are waiting for payment, ¥{{ pending_total }} in total.</p>
+  <button type="submit">Pay all ¥{{ pending_total }}</button>
+</form>
+{% endif %}
+{% for order in orders %}
+<section class="panel">
+  <h2>{{ room_names[order.room.room_type] }} · Room {{ order.room.number }}</h2>
+  <p>Order #{{ order.id }} · {{ order.guests }} guest(s)
+    {% if order.status == 'pending' %}<strong class="hint">· Awaiting payment</strong>
+    {% elif order.status == 'paid' and order.due > 0 %}<strong class="hint">· Balance due</strong>
+    {% elif order.status == 'paid' %}<strong>· Paid</strong>
+    {% elif order.status == 'expired' %}<strong class="error">· Expired</strong>
+    {% else %}<strong class="error">· Cancelled</strong>{% endif %}
+  </p>
+  <p>Check-in: {{ order.check_in }} · Check-out: <strong class="order-check-out">{{ order.check_out }}</strong></p>
+  {% if order.checked_out_at %}<p><strong>Stay: Checked out</strong></p>
+  {% elif order.checked_in_at %}<p><strong>Stay: Checked in</strong></p>{% endif %}
+  {% if order.total is not none %}
+  <p>Total <strong>¥{{ order.total }}</strong>{% if order.due > 0 %} · still due <strong>¥{{ order.due }}</strong>{% endif %}</p>
+  {% endif %}
+  <p class="hint">One room for the entire stay. This is a demo booking, with no real payment.</p>
+
+  {% if order.status == 'pending' %}
+  <p class="hint">This room is held for you. Pay within
+    <strong data-remaining="{{ remaining.get(order.id, 0) }}">--:--</strong>
+    or the booking times out and those nights go back on sale.</p>
+  <form method="post" action="{{ url_for('pay_reservation', reservation_id=order.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Pay ¥{{ order.total }}</button>
+  </form>
+
+  {% elif order.status == 'expired' %}
+  <p class="error">This booking timed out before payment. Those nights were released.</p>
+  <form method="post" action="{{ url_for('delete_reservation', reservation_id=order.id) }}"
+        onsubmit="return confirm('Remove this timed-out booking from your list?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary-button">Remove from list</button>
+  </form>
+
+  {% elif order.status == 'paid' and order.due > 0 %}
+  <p class="hint">Extra nights were added. Pay within
+    <strong data-remaining="{{ remaining.get(order.id, 0) }}">--:--</strong>
+    or the extension is undone and your stay goes back to {{ order.hold_check_out }}.</p>
+  <form method="post" action="{{ url_for('pay_reservation', reservation_id=order.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Pay ¥{{ order.due }}</button>
+  </form>
+
+  {% elif order.status == 'paid' and not order.checked_out_at and order.check_out >= today %}
+  <form method="post" action="{{ url_for('extend_reservation', reservation_id=order.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p class="field">
+      <label for="extend-{{ order.id }}">New check-out date for Room {{ order.room.number }}</label>
+      <input type="date" name="check_out" id="extend-{{ order.id }}" min="{{ min_checkout.get(order.id, '') }}" required>
+    </p>
+    <button type="submit">Extend stay</button>
+  </form>
+  {% endif %}
+
+  {% if order.status == 'paid' %}
+  <p class="hint">Removing a paid booking only takes it off your list. The room stays booked
+    for those nights, so contact the front desk if you need it back or want to change it.</p>
+  <form method="post" action="{{ url_for('delete_reservation', reservation_id=order.id) }}"
+        onsubmit="return confirm('Remove this booking from your list? The room stays booked.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary-button">Remove from list</button>
+  </form>
+  {% endif %}
+
+  {% if order.status == 'pending' and order.check_in >= today %}
+  <form method="post" action="{{ url_for('cancel_reservation', reservation_id=order.id) }}"
+        onsubmit="return confirm('Cancel this booking? The nights go back on sale.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="secondary-button">Cancel booking</button>
+  </form>
+  {% endif %}
+</section>
+{% else %}
+<section class="panel">
+  <p>You have no reservations yet.</p>
+  <a class="button" href="{{ url_for('book') }}">Browse rooms</a>
+</section>
+{% endfor %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='payments.js') }}"></script>{% endblock %}

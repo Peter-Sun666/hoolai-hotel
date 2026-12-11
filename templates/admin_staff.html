@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_admin_nav.html" import nav %}
+{% block title %}Staff · Administration{% endblock %}
+{% block content %}
+<h1>Staff accounts</h1>
+{{ nav('staff') }}
+<p class="hint">Members register on the public website. Only staff accounts are created here, and a disabled account cannot sign in.</p>
+
+<section class="panel">
+  <h2>Add a staff account</h2>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {% for field in [form.name, form.email, form.role, form.password] %}
+    <div class="field">
+      {{ field.label }}
+      {% if field.type == 'SelectField' %}{{ field }}{% else %}{{ field }}{% endif %}
+      {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit">Create account</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Current staff</h2>
+  <div class="desk-scroll">
+    <table class="desk-table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+      {% for user in staff %}
+      <tr>
+        <td>{{ user.name }}</td>
+        <td>{{ user.email }}</td>
+        <td>{{ roles[user.role] }}</td>
+        <td>{% if user.is_active %}Enabled{% else %}<strong class="error">Disabled</strong>{% endif %}</td>
+        <td>
+          {% if user.id == current_user.id %}
+          <span class="hint">This is you</span>
+          {% else %}
+          <form method="post" action="{{ url_for('admin_staff_toggle', user_id=user.id) }}"
+                onsubmit="return confirm('{{ 'Disable' if user.is_active else 'Enable' }} this account?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="secondary-button" type="submit">{{ 'Disable' if user.is_active else 'Enable' }}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No staff accounts yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

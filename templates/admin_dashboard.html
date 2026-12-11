@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_admin_nav.html" import nav %}
+{% block title %}Administration · Helai Hotel{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+{{ nav('dashboard') }}
+<p class="hint">Hotel date: {{ today }}. You are signed in as {{ current_user.name }}.</p>
+
+<section class="cards">
+  <article class="panel"><h2>{{ total_orders }}</h2><p>All orders</p></article>
+  <article class="panel"><h2>{{ in_house }}</h2><p>Guests in house</p></article>
+  <article class="panel"><h2>{{ arrivals }}</h2><p>Still arriving today</p></article>
+  <article class="panel"><h2>¥{{ revenue }}</h2><p>Paid booking value (demo)</p></article>
+</section>
+
+<section class="panel">
+  <h2>Records at a glance</h2>
+  <p>{{ rooms|length }} rooms, {{ rooms|selectattr('active')|list|length }} open for sale ·
+     {{ staff|length }} staff accounts, {{ staff|selectattr('is_active')|list|length }} enabled</p>
+  <p>
+    {% for state, label in states.items() %}{{ label }}: <strong>{{ counts.get(state, 0) }}</strong>{% if not loop.last %} · {% endif %}{% endfor %}
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Latest activity</h2>
+  {% if recent %}
+  <div class="desk-scroll">
+    <table class="desk-table">
+      <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+      {% for entry in recent %}
+      <tr>
+        <td>{{ entry.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>{{ entry.actor_name }}</td>
+        <td>{{ entry.action }}</td>
+        <td>{{ entry.detail }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p><a href="{{ url_for('admin_audit') }}">See the full activity log</a></p>
+  {% else %}<p>No staff actions have been recorded yet.</p>{% endif %}
+</section>
+{% endblock %}

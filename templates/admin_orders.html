@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_admin_nav.html" import nav %}
+{% block title %}All orders · Administration{% endblock %}
+{% block content %}
+<h1>All orders</h1>
+{{ nav('orders') }}
+
+<section class="panel">
+  <form method="get" class="desk-controls">
+    <div class="field">
+      <label for="order-search">Order number, room, guest or email</label>
+      <input id="order-search" name="q" type="search" value="{{ query }}" maxlength="80">
+    </div>
+    <div class="field">
+      <label for="order-status">Status</label>
+      <select id="order-status" name="status">
+        <option value="">All statuses</option>
+        {% for key, label in states.items() %}
+        <option value="{{ key }}"{% if status == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit">Filter</button>
+    {% if query or status %}<a href="{{ url_for('admin_orders') }}">Clear</a>{% endif %}
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{{ orders|length }} {% if orders|length == 1 %}order{% else %}orders{% endif %}</h2>
+  <div class="desk-scroll">
+    <table class="desk-table">
+      <thead><tr><th scope="col">Order</th><th scope="col">Guest</th><th scope="col">Room</th><th scope="col">Dates</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead>
+      <tbody>
+      {% for order in orders %}
+      <tr>
+        <td><a href="{{ url_for('admin_order', order_id=order.id) }}">#{{ order.id }}</a></td>
+        <td>{{ order.guest_name or order.user.name }}</td>
+        <td>{{ order.room.number }}</td>
+        <td>{{ order.check_in }} → {{ order.check_out }}</td>
+        <td>{{ states.get(order.status, order.status) }}{% if order.checked_in_at and not order.checked_out_at %} · in house{% elif order.checked_out_at %} · checked out{% endif %}</td>
+        <td>¥{{ order.total if order.total is not none else 0 }}{% if order.due %} (¥{{ order.due }} due){% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">No orders match this filter.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_admin_nav.html" import nav %}
+{% block title %}Activity · Administration{% endblock %}
+{% block content %}
+<h1>Activity log</h1>
+{{ nav('audit') }}
+<p class="hint">Every sensitive change is appended here with who did it and when. Entries cannot be edited from the website.</p>
+
+<section class="panel">
+  <form method="get" class="desk-controls">
+    <div class="field">
+      <label for="audit-action">Action</label>
+      <select id="audit-action" name="action">
+        <option value="">All actions</option>
+        {% for name in actions %}
+        <option value="{{ name }}"{% if action == name %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit">Filter</button>
+    {% if action %}<a href="{{ url_for('admin_audit') }}">Clear</a>{% endif %}
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{{ entries|length }} {% if entries|length == 1 %}entry{% else %}entries{% endif %}</h2>
+  <div class="desk-scroll">
+    <table class="desk-table">
+      <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+      {% for entry in entries %}
+      <tr>
+        <td>{{ entry.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>{{ entry.actor_name }}</td>
+        <td>{{ entry.action }}</td>
+        <td>{{ entry.detail }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">No activity recorded yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

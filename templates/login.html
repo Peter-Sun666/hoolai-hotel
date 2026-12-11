@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Log in · Helai Hotel{% endblock %}
+{% block content %}
+<section class="panel account">
+  <h1>Log in</h1>
+  <p>Sign in with your email and password.</p>
+  {% include "_login_form.html" %}
+  {% if from_book %}
+  <p>No account? <a href="{{ url_for('register', next='book') }}">Create an account</a></p>
+  {% else %}
+  <p>No account? <a href="{{ url_for('register') }}">Create an account</a></p>
+  {% endif %}
+</section>
+{% endblock %}

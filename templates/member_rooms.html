@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Book · Helai Hotel{% endblock %}
+{% block content %}
+<h1>Find your room</h1>
+<p class="hint">Choose dates and guest count to find one room for the whole stay. Demo bookings use no payment.</p>
+<form class="panel" id="room-search" method="get" action="{{ url_for('book') }}" data-api="{{ url_for('member_rooms_api') }}">
+  <div class="search-fields">
+    <p class="field"><label for="check-in">Check-in</label><input type="date" name="check_in" id="check-in" value="{{ search.check_in }}" min="{{ today }}"></p>
+    <p class="field"><label for="check-out">Check-out</label><input type="date" name="check_out" id="check-out" value="{{ search.check_out }}" min="{{ tomorrow }}"></p>
+    <p class="field"><label for="guests">Guests</label>
+      <select name="guests" id="guests">
+        {% for number in range(1, 13) %}
+        <option value="{{ number }}"{% if search.guests == number|string %} selected{% endif %}>{{ number }}</option>
+        {% endfor %}
+      </select>
+    </p>
+  </div>
+  <button id="search-button" type="submit">Search rooms</button>
+  <p id="search-message" role="status">{{ search.error }}</p>
+  <p id="stay-length">{% if search.nights is not none %}{{ search.nights }} night{% if search.nights != 1 %}s{% endif %}{% endif %}</p>
+  <p><a id="search-link" hidden>Open a link to these results</a></p>
+</form>
+<h2>Room options</h2>
+<p id="search-results" role="status">{% if search.nights is not none and not search.room_ids %}No room is available for the whole stay. Try other dates or room types.{% else %}{{ search.room_ids|length }} matching room type(s).{% endif %}</p>
+<div class="cards">
+  {% for room in rooms %}
+  <article class="room-card" data-room="{{ room.id }}"{% if room.id not in search.room_ids %} hidden{% endif %}>
+    <img src="{{ url_for('static', filename='images/' + room.image) }}" alt="{{ room.name }}">
+    <div class="card-body">
+      <h3><a href="{{ url_for('room_preview', room_id=room.id) }}">{{ room.name }}</a></h3>
+      <p>{{ room.guests }} · ¥{{ rates[room.id] }} per night</p>
+      <p class="hint"><strong data-room-left>{{ search.left.get(room.id, 0) }}</strong> of {{ search.total.get(room.id, 0) }} rooms left<span data-dates-label{% if search.nights is none %} hidden{% endif %}> for these dates</span></p>
+      {% if search.guests|int > room.capacity %}
+      <p class="hint">You picked {{ search.guests }} guests. This room type is recommended for {{ room.capacity }} — you can still book it.</p>
+      {% endif %}
+      {% if room.sold_out %}
+      <p class="error">Sold out in demo</p>
+      {% else %}
+      <form class="reserve-form" method="post" action="{{ url_for('reserve_room', room_type=room.id) }}"{% if search.nights is none or room.id not in search.room_ids %} hidden{% endif %}>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="check_in" value="{{ search.check_in }}">
+        <input type="hidden" name="check_out" value="{{ search.check_out }}">
+        <input type="hidden" name="guests" value="{{ search.guests }}">
+        <label class="rooms-picker">Rooms
+          <select name="rooms">
+            {% for number in range(1, 4) %}<option value="{{ number }}">{{ number }}</option>{% endfor %}
+          </select>
+        </label>
+        <button type="submit">Reserve this room</button>
+      </form>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='rooms.js') }}"></script>{% endblock %}

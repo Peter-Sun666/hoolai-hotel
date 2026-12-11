@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_admin_nav.html" import nav %}
+{% block title %}Rooms · Administration{% endblock %}
+{% block content %}
+<h1>Rooms</h1>
+{{ nav('rooms') }}
+<p class="hint">Closing a room removes it from both booking screens and from the remaining-room count. Existing bookings on it are left alone; use the front desk to move a guest.</p>
+
+{% for key, rooms in grouped.items() %}
+<section class="panel">
+  <h2>{{ room_types[key].name }} · {{ rooms|length }} rooms</h2>
+  <p class="hint">{{ rooms|selectattr('active')|list|length }} open for sale.</p>
+  <div class="desk-scroll">
+    <table class="desk-table">
+      <thead><tr><th scope="col">Room</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+      {% for room in rooms %}
+      <tr>
+        <td>{{ room.number }}</td>
+        <td>{% if room.active %}Open{% else %}<strong class="error">Closed</strong>{% endif %}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin_room_toggle', room_id=room.id) }}"
+                onsubmit="return confirm('{{ 'Close' if room.active else 'Reopen' }} room {{ room.number }}?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="secondary-button" type="submit">{{ 'Close' if room.active else 'Reopen' }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

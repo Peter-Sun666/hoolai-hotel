@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Room {{ room.number }} · Front Desk{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('front_desk_panel') }}#desk-room-board">Back to room status</a></p>
+<h1>Room {{ room.number }} maintenance</h1>
+<p>{{ room_type.name }}</p>
+<section class="panel">
+  <h2>Take the room out of sale</h2>
+  <p class="hint">The first day back in service is not blocked. You cannot block dates that overlap another block or a booking, or take an occupied room out of service today.</p>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {% for field in [form.start_date, form.end_date, form.reason] %}
+    <div class="field">
+      {{ field.label }}
+      {% if field.type == 'DateField' %}{{ field(min=today.isoformat()) }}{% else %}{{ field }}{% endif %}
+      {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit">Save maintenance block</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Maintenance history</h2>
+  {% for block in blocks %}
+  <p>{{ block.start_date }} to {{ block.end_date }} (reopen) · {{ block.reason }}
+    {% if block.released %}<strong>· Released</strong>
+    {% elif block.end_date <= today %}<strong>· Ended</strong>
+    {% else %}<strong>· Scheduled</strong>{% endif %}
+  </p>
+  {% if not block.released and block.end_date > today %}
+  <form method="post" action="{{ url_for('desk_release_block', block_id=block.id) }}"
+        onsubmit="return confirm('Release this maintenance block and reopen free dates?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="secondary-button" type="submit">Release block</button>
+  </form>
+  {% endif %}
+  {% else %}<p>No maintenance records yet.</p>{% endfor %}
+</section>
+{% endblock %}

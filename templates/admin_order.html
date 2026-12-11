@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_admin_nav.html" import nav %}
+{% block title %}Order #{{ order.id }} · Administration{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin_orders') }}">Back to all orders</a></p>
+<h1>Order #{{ order.id }}</h1>
+{{ nav('orders') }}
+
+<section class="panel">
+  <h2>{{ order.guest_name or order.user.name }}</h2>
+  <p>{{ room_type.name }} · Room {{ order.room.number }} · {{ order.guests }} guest(s)</p>
+  <p>Booked dates: {{ order.check_in }} → {{ order.check_out }}{% if order.hold_check_out %} · unpaid extension to {{ order.check_out }}{% endif %}</p>
+  <p>Status: <strong>{{ states.get(order.status, order.status) }}</strong>
+     {% if order.checked_in_at %} · checked in {{ order.checked_in_at.strftime('%Y-%m-%d %H:%M') }}{% endif %}
+     {% if order.checked_out_at %} · checked out {{ order.checked_out_at.strftime('%Y-%m-%d %H:%M') }}{% endif %}</p>
+  <p>Agreed total: ¥{{ order.total if order.total is not none else 0 }}{% if order.due %} · ¥{{ order.due }} still due{% endif %} · deposit ¥{{ order.deposit }}</p>
+  {% if order.guest_name %}<p class="hint">Walk-in booking recorded by the front desk; no website account.</p>{% endif %}
+</section>
+
+{% if moves %}
+<section class="panel">
+  <h2>Room changes</h2>
+  <ul>{% for move in moves %}<li>{{ move.moved_at.strftime('%Y-%m-%d %H:%M') }} · {{ move.from_room }} → {{ move.to_room }} · {{ move.reason }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

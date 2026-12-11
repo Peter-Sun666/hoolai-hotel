@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Access denied · Helai Hotel{% endblock %}
+{% block content %}
+<section class="panel account">
+  <h1>Access denied</h1>
+  <p>{{ message }}</p>
+  {% if current_user.is_authenticated %}
+  <p class="hint">You are signed in as {{ current_user.name }} ({{ current_user.role }}).</p>
+  {% endif %}
+  <p>
+    {% if current_user.is_authenticated and current_user.role == 'receptionist' %}
+    <a class="button" href="{{ url_for('front_desk_panel') }}">Go to Front Desk</a>
+    {% elif current_user.is_authenticated and current_user.role == 'admin' %}
+    <a class="button" href="{{ url_for('admin_dashboard') }}">Go to Administration</a>
+    {% else %}
+    <a class="button" href="{{ url_for('index') }}">Back to the hotel</a>
+    {% endif %}
+  </p>
+</section>
+{% endblock %}
