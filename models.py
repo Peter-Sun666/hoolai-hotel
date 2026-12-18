@@ -84,6 +84,7 @@ class RoomRate(db.Model):
 
     room_type = db.Column(db.String(30), primary_key=True)
     rate = db.Column(db.Integer, nullable=False)
+    version = db.Column(db.Integer, nullable=False, default=0)
 
 class AuditLog(db.Model):
     __tablename__ = "audit_log"

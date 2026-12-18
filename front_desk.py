@@ -250,9 +250,9 @@ def register_front_desk(app):
         order.room_id = target.id
         db.session.add(RoomMove(reservation_id=order.id, from_room=old_number, to_room=new_number,
                                 reason=form.reason.data, moved_at=hotel_now()))
+        record("booking.moved", f"Order #{order.id}: {old_number} -> {new_number}, reason: {form.reason.data}")
         if not save_room_nights(order, start, order.check_out):
             return order_back(order.id, "The new room is no longer free. The original room was kept.")
-        record("booking.moved", f"Order #{order.id}: {old_number} -> {new_number}, reason: {form.reason.data}")
         return order_back(order.id, f"Moved to room {new_number}. Previously used nights and the price are unchanged.")
 
     @app.route("/front-desk/rooms/<int:room_id>", methods=["GET", "POST"])

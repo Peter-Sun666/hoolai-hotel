@@ -105,19 +105,44 @@ def register_admin(app):
     @login_required
     def admin_rates():
         require_admin()
-        current = {room["id"]: rate_for(room["id"]) for room in ROOMS}
+        rows = {key: db.session.get(RoomRate, key) for key in ROOM_TYPES}
+        current = {key: (rows[key].rate if rows[key] is not None else rate_for(key))
+                   for key in ROOM_TYPES}
+        current_versions = {key: (rows[key].version if rows[key] is not None else 0)
+                            for key in ROOM_TYPES}
         form = RateForm(data={"standard": current["standard"], "deluxe": current["deluxe"],
                               "family": current["family"]})
+        if request.method == "POST":
+            versions = {key: request.form.get("version_" + key, "") for key in ROOM_TYPES}
+        else:
+            versions = {key: str(current_versions[key]) for key in ROOM_TYPES}
         if form.validate_on_submit():
+            conflict = False
+            for key in ROOM_TYPES:
+                row = rows[key]
+                submitted = versions[key]
+                if row is None or submitted is None or not submitted.isdigit() or int(submitted) != row.version:
+                    conflict = True
+                    break
+            if conflict:
+                db.session.rollback()
+                flash("Prices were changed by another administrator. Reload the page and try again.")
+                return redirect(url_for("admin_rates"), code=303)
+
             changes = []
             for key in ROOM_TYPES:
                 new_rate = getattr(form, key).data
                 if new_rate != current[key]:
-                    row = db.session.get(RoomRate, key)
-                    if row is None:
-                        db.session.add(RoomRate(room_type=key, rate=new_rate))
-                    else:
-                        row.rate = new_rate
+                    row = rows[key]
+                    result = db.session.execute(
+                        db.update(RoomRate)
+                        .where(RoomRate.room_type == key, RoomRate.version == row.version)
+                        .values(rate=new_rate, version=row.version + 1)
+                    )
+                    if result.rowcount != 1:
+                        db.session.rollback()
+                        flash("Prices were changed by another administrator. Reload the page and try again.")
+                        return redirect(url_for("admin_rates"), code=303)
                     changes.append(f"{key} ¥{current[key]} → ¥{new_rate}")
             if changes:
                 record("rates.changed", "; ".join(changes) + f" by {current_user.email}")
@@ -129,7 +154,8 @@ def register_admin(app):
         booked = db.session.scalars(db.select(Reservation).where(
             Reservation.status == "paid").order_by(Reservation.id.desc()).limit(5)).all()
         return render_template("admin_rates.html", form=form, current=current,
-                               rates=current, room_types=ROOM_TYPES, booked=booked)
+                               rates=current, room_types=ROOM_TYPES, booked=booked,
+                               versions=versions)
 
     @app.route("/admin/orders")
     @login_required

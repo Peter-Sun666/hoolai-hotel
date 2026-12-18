@@ -12,11 +12,11 @@ from sqlalchemy.exc import IntegrityError
 from admin_panel import register_admin
 from booking import (MAX_NIGHTS, MAX_PENDING_ORDERS, PAYMENT_WINDOW, add_demo_rates, add_demo_rooms,
                      expire_stale_orders, free_rooms, hotel_now, hotel_today, rate_for, release_nights,
-                     room_is_free, rooms_left, stage_room_nights, stay_dates)
+                     room_is_free, rooms_left, save_room_nights, stage_room_nights, stay_dates)
 from data import ROOMS
 from forms import LoginForm, RegistrationForm
 from front_desk import register_front_desk
-from models import Reservation, Room, RoomNight, User, db
+from models import Reservation, Room, RoomNight, RoomRate, User, db
 
 instance = Path(os.environ.get("HOOLAI_COURSE_INSTANCE", Path(__file__).parent / "instance"))
 instance.mkdir(parents=True, exist_ok=True)
@@ -33,7 +33,7 @@ login_manager = LoginManager(app)
 login_manager.login_view = "login"
 def check_schema():
     inspector = inspect(db.engine)
-    for model in (User, Room, Reservation, RoomNight):
+    for model in (User, Room, Reservation, RoomNight, RoomRate):
         table = model.__tablename__
         if not inspector.has_table(table):
             continue

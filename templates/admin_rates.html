@@ -9,6 +9,9 @@
 <section class="panel account">
   <form method="post">
     {{ form.hidden_tag() }}
+    {% for key in room_types %}
+    <input type="hidden" name="version_{{ key }}" value="{{ versions[key] }}">
+    {% endfor %}
     {% for field in [form.standard, form.deluxe, form.family] %}
     <div class="field">
       {{ field.label }}
